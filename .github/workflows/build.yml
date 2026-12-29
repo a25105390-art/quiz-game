@@ -9,15 +9,45 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - name: Fix buildozer.spec automatically
+      run: |
+        python3 - << 'PYEOF'
+        import re
+        with open('buildozer.spec', 'r', encoding='utf-8') as f:
+            s = f.read()
+        def set_opt(text, key, val):
+            pat = r'(?m)^#?\s*' + re.escape(key) + r'\s*=.*$'
+            if re.search(pat, text):
+                return re.sub(pat, f'{key} = {val}', text)
+            return text.replace('[app]', f'[app]\n{key} = {val}', 1)
+        s = set_opt(s, 'requirements', 'python3,kivy')
+        s = set_opt(s, 'android.api', '33')
+        s = set_opt(s, 'android.minapi', '21')
+        s = set_opt(s, 'android.ndk', '25b')
+        s = set_opt(s, 'android.accept_sdk_license', 'True')
+        with open('buildozer.spec', 'w', encoding='utf-8') as f:
+            f.write(s)
+        PYEOF
+
+    - name: Update Docker
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --only-upgrade docker-ce docker-ce-cli containerd.io
+
+    - name: Pull Buildozer image
+      run: docker pull kivy/buildozer:stable
+
     - name: Build with Buildozer
-      uses: ArtemSBulgakov/buildozer-action@v1
+      uses: ArtemSBulgakov/buildozer-action@v1.2.0
       id: buildozer
       with:
         command: buildozer android debug
         buildozer_version: stable
+        image: kivy/buildozer:stable
+        pull_image: false
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
         name: package
-        path: ${{ steps.buildozer.outputs.filename }}
+        path: bin/*.apk
