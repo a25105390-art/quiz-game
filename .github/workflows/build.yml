@@ -57,7 +57,7 @@ jobs:
             if re.search(pat, text):
                 return re.sub(pat, f'{key} = {val}', text)
             return text.replace('[app]', f'[app]\n{key} = {val}', 1)
-        s = set_opt(s, 'requirements', 'python3,kivy')
+        s = set_opt(s, 'requirements', 'python3,kivy==2.3.0')
         s = set_opt(s, 'android.api', '33')
         s = set_opt(s, 'android.minapi', '21')
         s = set_opt(s, 'android.ndk_api', '24')
@@ -69,6 +69,7 @@ jobs:
         s = set_opt(s, 'android.ant_path', '/usr/share/ant')
         s = set_opt(s, 'android.release_artifact', 'apk')
         s = set_opt(s, 'android.debug_artifact', 'apk')
+        s = set_opt(s, 'p4a.branch', 'v2024.01.21')
         with open('buildozer.spec', 'w', encoding='utf-8') as f:
             f.write(s)
         PYEOF
@@ -77,12 +78,15 @@ jobs:
       run: |
         set +o pipefail
         yes | buildozer -v android debug 2>&1 | tee buildozer_full.log
+        ls -la bin/
+        test -f bin/*.apk
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
         name: package
         path: bin/*.apk
+        if-no-files-found: error
 
     - name: Upload Build Log
       if: always()
