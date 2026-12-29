@@ -5,11 +5,24 @@ on: [push, workflow_dispatch]
 jobs:
   build-android:
     runs-on: ubuntu-latest
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Fix buildozer.spec automatically
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+
+    - name: Install dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+        pip3 install --upgrade pip wheel setuptools
+        pip3 install buildozer cython==0.29.33
+
+    - name: Configure buildozer.spec
       run: |
         python3 - << 'PYEOF'
         import re
@@ -20,31 +33,20 @@ jobs:
             if re.search(pat, text):
                 return re.sub(pat, f'{key} = {val}', text)
             return text.replace('[app]', f'[app]\n{key} = {val}', 1)
-        s = set_opt(s, 'requirements', 'python3,kivy')
+        s = set_opt(s, 'requirements', 'python3,kivy==2.3.0')
         s = set_opt(s, 'android.api', '33')
         s = set_opt(s, 'android.minapi', '21')
         s = set_opt(s, 'android.ndk', '25b')
+        s = set_opt(s, 'android.archs', 'arm64-v8a')
         s = set_opt(s, 'android.accept_sdk_license', 'True')
         with open('buildozer.spec', 'w', encoding='utf-8') as f:
             f.write(s)
         PYEOF
 
-    - name: Update Docker
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y --only-upgrade docker-ce docker-ce-cli containerd.io
-
-    - name: Pull Buildozer image
-      run: docker pull kivy/buildozer:stable
-
     - name: Build with Buildozer
-      uses: ArtemSBulgakov/buildozer-action@v1.2.0
-      id: buildozer
-      with:
-        command: buildozer android debug
-        buildozer_version: stable
-        image: kivy/buildozer:stable
-        pull_image: false
+      run: |
+        set +o pipefail
+        yes | buildozer -v android debug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
