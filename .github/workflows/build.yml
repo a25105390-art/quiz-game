@@ -20,10 +20,10 @@ jobs:
       with:
         python-version: '3.10'
 
-    - name: Install dependencies
+    - name: Install dependencies (including Ant)
       run: |
         sudo apt update
-        sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake build-essential patchelf libltdl-dev
+        sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake build-essential patchelf libltdl-dev ant
         pip3 install --upgrade pip wheel setuptools
         pip3 install buildozer==1.5.0 cython==0.29.33
 
@@ -66,8 +66,7 @@ jobs:
         s = set_opt(s, 'android.build_tools_version', '33.0.2')
         s = set_opt(s, 'android.accept_sdk_license', 'True')
         s = set_opt(s, 'android.skip_update', 'True')
-        s = set_opt(s, 'p4a.branch', 'develop')
-        s = set_opt(s, 'log_level', '2')
+        s = set_opt(s, 'android.ant_path', '/usr/share/ant')
         with open('buildozer.spec', 'w', encoding='utf-8') as f:
             f.write(s)
         PYEOF
