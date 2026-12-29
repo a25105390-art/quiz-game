@@ -23,7 +23,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt update
-        sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake build-essential
+        sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake build-essential patchelf libltdl-dev
         pip3 install --upgrade pip wheel setuptools
         pip3 install buildozer==1.5.0 cython==0.29.33
 
@@ -66,6 +66,8 @@ jobs:
         s = set_opt(s, 'android.build_tools_version', '33.0.2')
         s = set_opt(s, 'android.accept_sdk_license', 'True')
         s = set_opt(s, 'android.skip_update', 'True')
+        s = set_opt(s, 'p4a.branch', 'develop')
+        s = set_opt(s, 'log_level', '2')
         with open('buildozer.spec', 'w', encoding='utf-8') as f:
             f.write(s)
         PYEOF
@@ -73,10 +75,17 @@ jobs:
     - name: Build with Buildozer
       run: |
         set +o pipefail
-        yes | buildozer -v android debug
+        yes | buildozer -v android debug 2>&1 | tee buildozer_full.log
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
         name: package
         path: bin/*.apk
+
+    - name: Upload Build Log
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-log
+        path: buildozer_full.log
