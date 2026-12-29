@@ -23,8 +23,9 @@ jobs:
       run: |
         sudo apt update
         sudo apt install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake build-essential
+        sudo ln -sf /lib/x86_64-linux-gnu/libtinfo.so.6 /lib/x86_64-linux-gnu/libtinfo.so.5 || true
         pip3 install --upgrade pip wheel setuptools
-        pip3 install buildozer cython==0.29.33
+        pip3 install buildozer==1.5.0 cython==0.29.33
 
     - name: Install Android SDK & accept licenses
       run: |
@@ -44,7 +45,6 @@ jobs:
 
         yes | sdkmanager --licenses > /dev/null 2>&1 || true
         yes | sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2" > /dev/null 2>&1 || true
-        yes | sdkmanager --channel=3 "build-tools;38.0.0rc2" > /dev/null 2>&1 || true
 
     - name: Prepare buildozer.spec
       run: |
@@ -60,12 +60,19 @@ jobs:
         s = set_opt(s, 'requirements', 'python3,kivy')
         s = set_opt(s, 'android.api', '33')
         s = set_opt(s, 'android.minapi', '21')
+        s = set_opt(s, 'android.ndk_api', '21')
+        s = set_opt(s, 'android.ndk', '25b')
+        s = set_opt(s, 'android.archs', 'arm64-v8a')
         s = set_opt(s, 'android.build_tools_version', '33.0.2')
         s = set_opt(s, 'android.accept_sdk_license', 'True')
         s = set_opt(s, 'android.skip_update', 'True')
+        s = set_opt(s, 'p4a.branch', 'v2024.01.21')
         with open('buildozer.spec', 'w', encoding='utf-8') as f:
             f.write(s)
         PYEOF
+
+    - name: Clean previous build
+      run: rm -rf .buildozer
 
     - name: Build with Buildozer
       run: |
