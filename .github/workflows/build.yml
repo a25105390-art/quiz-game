@@ -67,6 +67,8 @@ jobs:
         s = set_opt(s, 'android.accept_sdk_license', 'True')
         s = set_opt(s, 'android.skip_update', 'True')
         s = set_opt(s, 'android.ant_path', '/usr/share/ant')
+        s = set_opt(s, 'android.release_artifact', 'apk')
+        s = set_opt(s, 'android.debug_artifact', 'apk')
         with open('buildozer.spec', 'w', encoding='utf-8') as f:
             f.write(s)
         PYEOF
