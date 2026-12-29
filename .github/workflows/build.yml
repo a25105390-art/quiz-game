@@ -20,7 +20,7 @@ jobs:
         pip3 install --upgrade pip
         pip3 install buildozer cython==0.29.33
 
-    - name: Prepare SDK and spec
+    - name: Prepare stable Android SDK and build-tools
       run: |
         mkdir -p ~/.buildozer/android/platform/android-sdk/cmdline-tools
         wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
@@ -28,22 +28,8 @@ jobs:
         mv /tmp/cmdline-tools/cmdline-tools ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest
         ln -sfn ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest ~/.buildozer/android/platform/android-sdk/tools
 
-        python3 - << 'EOF'
-        import re
-        with open('buildozer.spec', 'r') as f:
-            s = f.read()
-        def set_opt(text, key, val):
-            pat = r'(?m)^#?\s*' + re.escape(key) + r'\s*=.*$'
-            if re.search(pat, text):
-                return re.sub(pat, f'{key} = {val}', text)
-            return text.replace('[app]', f'[app]\n{key} = {val}', 1)
-        s = set_opt(s, 'android.api', '33')
-        s = set_opt(s, 'android.minapi', '21')
-        s = set_opt(s, 'android.build_tools_version', '33.0.2')
-        s = set_opt(s, 'android.accept_sdk_license', 'True')
-        with open('buildozer.spec', 'w') as f:
-            f.write(s)
-        EOF
+        yes | sdkmanager --licenses
+        yes | sdkmanager "platform-tools" "platforms;android-33" "build-tools;37.0.0"
 
     - name: Build with Buildozer
       run: |
@@ -54,4 +40,4 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: package
-        path: bin/*.apkذ
+        path: bin/*.apk
