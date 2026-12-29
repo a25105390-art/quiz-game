@@ -5,51 +5,14 @@ on: [push, workflow_dispatch]
 jobs:
   build-android:
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: write
     steps:
-    - name: Checkout code
+    - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
+    - name: Buildozer-Kivy-Apk-Creator
+      uses: wildspider57389928/Buildozer-Kivy-APK_Creator@4.0.0
       with:
-        python-version: '3.10'
-
-    - name: Install dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-        pip3 install --upgrade pip wheel setuptools
-        pip3 install buildozer cython==0.29.33
-
-    - name: Configure buildozer.spec
-      run: |
-        python3 - << 'PYEOF'
-        import re
-        with open('buildozer.spec', 'r', encoding='utf-8') as f:
-            s = f.read()
-        def set_opt(text, key, val):
-            pat = r'(?m)^#?\s*' + re.escape(key) + r'\s*=.*$'
-            if re.search(pat, text):
-                return re.sub(pat, f'{key} = {val}', text)
-            return text.replace('[app]', f'[app]\n{key} = {val}', 1)
-        s = set_opt(s, 'requirements', 'python3,kivy==2.3.0')
-        s = set_opt(s, 'android.api', '33')
-        s = set_opt(s, 'android.minapi', '21')
-        s = set_opt(s, 'android.ndk', '25b')
-        s = set_opt(s, 'android.archs', 'arm64-v8a')
-        s = set_opt(s, 'android.accept_sdk_license', 'True')
-        with open('buildozer.spec', 'w', encoding='utf-8') as f:
-            f.write(s)
-        PYEOF
-
-    - name: Build with Buildozer
-      run: |
-        set +o pipefail
-        yes | buildozer -v android debug
-
-    - name: Upload APK
-      uses: actions/upload-artifact@v4
-      with:
-        name: package
-        path: bin/*.apk
+        project-dir: .
+        command: buildozer android debug
